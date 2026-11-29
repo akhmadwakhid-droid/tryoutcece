@@ -22,6 +22,7 @@ import {
   ReviewStatusFilter,
 } from '../types';
 import { evaluateExam, getInitials, OPTION_LETTERS } from '../utils/examUtils';
+import { buildDetailedExplanation } from '../utils/explanationUtils';
 
 interface ResultReviewViewProps {
   participant: Participant;
@@ -133,6 +134,10 @@ export const ResultReviewView: React.FC<ResultReviewViewProps> = ({
     Math.max(0, filteredQuestions.length - 1)
   );
   const activeItem = filteredQuestions[safeIdx];
+  const detailedExplanation = useMemo(
+    () => (activeItem ? buildDetailedExplanation(activeItem.question) : null),
+    [activeItem]
+  );
 
   const handleTopicFilterChange = (topic: string) => {
     setTopicFilter(topic);
@@ -510,23 +515,116 @@ export const ResultReviewView: React.FC<ResultReviewViewProps> = ({
                     })}
                   </div>
 
-                  {/* Clinical Explanation Box */}
-                  <div className="rounded-xl border border-blue-200 bg-blue-50/50 p-5">
-                    <div className="flex items-center justify-between gap-2 mb-2.5">
-                      <div className="flex items-center gap-2 text-blue-800">
-                        <BookOpenCheck className="w-5 h-5 shrink-0" />
-                        <h3 className="text-sm font-bold">
-                          Kunci Jawaban & Pembahasan Klinis
-                        </h3>
+                  {/* Detailed Clinical Explanation Box */}
+                  {detailedExplanation && (
+                    <div className="rounded-xl border border-blue-200 bg-blue-50/40 p-5 space-y-5">
+                      <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-blue-200/70">
+                        <div className="flex items-center gap-2 text-blue-900">
+                          <BookOpenCheck className="w-5 h-5 shrink-0 text-blue-600" />
+                          <div>
+                            <h3 className="text-sm font-bold leading-tight">
+                              Kunci Jawaban & Pembahasan Klinis Detail
+                            </h3>
+                            <p className="text-[11px] font-medium text-blue-700 mt-0.5">
+                              Fokus Soal: {detailedExplanation.questionFocus}
+                            </p>
+                          </div>
+                        </div>
+                        <span className="px-2.5 py-1 rounded-md bg-emerald-600 text-white text-xs font-bold">
+                          Kunci: {detailedExplanation.correctLetter}
+                        </span>
                       </div>
-                      <span className="px-2.5 py-0.5 rounded-md bg-emerald-600 text-white text-xs font-bold">
-                        Kunci: {OPTION_LETTERS[activeItem.question.correctIndex]}
-                      </span>
+
+                      {/* Ringkasan Jawaban Benar */}
+                      <div className="rounded-lg border border-emerald-200 bg-white p-4">
+                        <p className="text-xs font-bold uppercase tracking-wider text-emerald-700 mb-1.5">
+                          Inti Pembahasan ({detailedExplanation.correctLetter}: {detailedExplanation.correctOptionText})
+                        </p>
+                        <p className="text-sm leading-relaxed text-slate-700 whitespace-pre-line">
+                          {detailedExplanation.clinicalSummary}
+                        </p>
+                      </div>
+
+                      {/* Analisis Setiap Opsi A-E */}
+                      <div className="space-y-2.5">
+                        <h4 className="text-xs font-bold uppercase tracking-wider text-slate-600">
+                          Analisis Setiap Pilihan Jawaban (A–E)
+                        </h4>
+
+                        <div className="space-y-2.5">
+                          {detailedExplanation.optionAnalyses.map((opt) => {
+                            const isUserPicked = opt.index === activeItem.userChoice;
+                            const cardStyle = opt.isCorrect
+                              ? 'border-emerald-300 bg-emerald-50/70'
+                              : isUserPicked
+                              ? 'border-red-300 bg-red-50/60'
+                              : 'border-slate-200 bg-white';
+                            const badgeLetterStyle = opt.isCorrect
+                              ? 'bg-emerald-600 text-white'
+                              : isUserPicked
+                              ? 'bg-red-600 text-white'
+                              : 'bg-slate-200 text-slate-700';
+
+                            return (
+                              <div
+                                key={opt.letter}
+                                className={`rounded-lg border p-3.5 ${cardStyle}`}
+                              >
+                                <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                                  <div className="flex items-center gap-2 min-w-0">
+                                    <span
+                                      className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${badgeLetterStyle}`}
+                                    >
+                                      {opt.letter}
+                                    </span>
+                                    <span className="text-xs sm:text-sm font-bold text-slate-900">
+                                      {opt.text}
+                                    </span>
+                                  </div>
+
+                                  <div className="flex items-center gap-1.5 shrink-0">
+                                    {isUserPicked && !opt.isCorrect && (
+                                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-100 text-red-700 border border-red-200">
+                                        Pilihan Kamu
+                                      </span>
+                                    )}
+                                    {isUserPicked && opt.isCorrect && (
+                                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
+                                        Pilihan Kamu
+                                      </span>
+                                    )}
+                                    <span
+                                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                                        opt.isCorrect
+                                          ? 'bg-emerald-600 text-white'
+                                          : 'bg-slate-100 text-slate-600 border border-slate-200'
+                                      }`}
+                                    >
+                                      {opt.isCorrect ? (
+                                        <>
+                                          <CheckCircle2 className="w-3 h-3" />
+                                          BENAR
+                                        </>
+                                      ) : (
+                                        <>
+                                          <XCircle className="w-3 h-3 text-red-500" />
+                                          SALAH
+                                        </>
+                                      )}
+                                    </span>
+                                  </div>
+                                </div>
+
+                                <p className="text-xs sm:text-[13px] leading-relaxed text-slate-700 pl-8">
+                                  {opt.rationale}
+                                </p>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
                     </div>
-                    <p className="text-sm leading-relaxed text-slate-700 whitespace-pre-line">
-                      {activeItem.question.explanation}
-                    </p>
-                  </div>
+                  )}
                 </div>
 
                 {/* Prev / Next Navigation */}

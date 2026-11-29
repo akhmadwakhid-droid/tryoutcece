@@ -5,6 +5,7 @@ export interface Question {
   options: [string, string, string, string, string];
   correctIndex: 0 | 1 | 2 | 3 | 4;
   explanation: string;
+  optionExplanations?: [string, string, string, string, string];
 }
 
 export interface MaterialPack {
