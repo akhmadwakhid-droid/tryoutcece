@@ -13,6 +13,9 @@ export interface MaterialPack {
   subtitle: string;
   durationMinutes: number;
   questions: Question[];
+  categoryId?: string;
+  categoryName?: string;
+  packNumber?: number;
 }
 
 export interface Participant {

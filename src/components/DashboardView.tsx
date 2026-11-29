@@ -9,7 +9,6 @@ import {
   Clock,
   Droplets,
   Ear,
-  FileJson,
   FlaskConical,
   HeartHandshake,
   HeartPulse,
@@ -33,7 +32,6 @@ interface DashboardViewProps {
   onStartExam: (packId: string, restart?: boolean) => void;
   onViewResults: (packId: string) => void;
   onViewResultsWithPopup?: (packId: string) => void;
-  onOpenImportModal: () => void;
 }
 
 function getPackIcon(packId: string) {
@@ -71,7 +69,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   onStartExam,
   onViewResults,
   onViewResultsWithPopup,
-  onOpenImportModal,
 }) => {
   const [editingProfile, setEditingProfile] = useState(false);
   const [draftName, setDraftName] = useState(participant.name);
@@ -86,6 +83,44 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   const completedPacksCount = packs.filter(
     (p) => sessionsByPackId[p.id]?.status === 'completed'
   ).length;
+
+  // Group packs into subject categories (Level 1 -> Level 2 Paket 1–6)
+  const categories = React.useMemo(() => {
+    const map = new Map<
+      string,
+      { id: string; name: string; packs: MaterialPack[] }
+    >();
+    packs.forEach((p) => {
+      const catId = p.categoryId ?? (p.id.startsWith('custom-') ? 'custom' : p.id);
+      const catName =
+        p.categoryName ?? (p.id.startsWith('custom-') ? 'Paket Kustom' : p.name);
+      if (!map.has(catId)) {
+        map.set(catId, { id: catId, name: catName, packs: [p] });
+      } else {
+        map.get(catId)!.packs.push(p);
+      }
+    });
+    return Array.from(map.values());
+  }, [packs]);
+
+  const activeCategoryId =
+    selectedPack?.categoryId ??
+    (selectedPack?.id.startsWith('custom-') ? 'custom' : selectedPack?.id) ??
+    categories[0]?.id;
+
+  const activeCategory =
+    categories.find((c) => c.id === activeCategoryId) ?? categories[0];
+
+  const handleSelectCategory = (catId: string) => {
+    if (notice) setNotice(null);
+    if (catId === activeCategoryId) return;
+    const cat = categories.find((c) => c.id === catId);
+    if (!cat || cat.packs.length === 0) return;
+    const runningPack = cat.packs.find(
+      (p) => sessionsByPackId[p.id]?.status === 'in_progress'
+    );
+    onSelectPack((runningPack ?? cat.packs[0]).id);
+  };
 
   const handleSaveProfile = (e: React.FormEvent) => {
     e.preventDefault();
@@ -109,7 +144,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       selectedSession && Object.keys(selectedSession.answers).length > 0;
     if (!isCompleted && !hasAnswers) {
       setNotice(
-        `Paket "${selectedPack.name}" belum dikerjakan. Klik "Mulai Tes" untuk mengerjakan ${selectedPack.questions.length} soal (${selectedPack.durationMinutes} menit), atau klik "Pembahasan" pada kartu materi untuk langsung belajar.`
+        `Paket "${selectedPack.name}" belum dikerjakan. Klik "Mulai Tes" untuk mengerjakan ${selectedPack.questions.length} soal (${selectedPack.durationMinutes} menit), atau klik "Pembahasan" pada kartu paket untuk langsung belajar.`
       );
       return;
     }
@@ -137,19 +172,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 TRY UNTUK CECEE, SEMANGATT ❤️
               </p>
               <p className="text-xs text-slate-500 mt-0.5">
-                Pilih paket materi (50 soal · 60 menit · Pilihan ganda A–E)
+                Pilih materi & paket soal (50 soal · 60 menit · Pilihan ganda A–E)
               </p>
             </div>
           </div>
-
-          <button
-            type="button"
-            onClick={onOpenImportModal}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-blue-200 bg-blue-50 text-blue-700 text-xs sm:text-sm font-semibold hover:bg-blue-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            <FileJson className="w-4 h-4" />
-            Import Soal (JSON)
-          </button>
         </div>
       </header>
 
@@ -213,129 +239,200 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-3 text-xs">
                   <span className="font-medium text-slate-500">Paket Selesai</span>
                   <span className="font-bold text-slate-800 tabular-nums">
-                    {completedPacksCount} / {packs.length} Materi
+                    {completedPacksCount} / {packs.length} Paket
                   </span>
                 </div>
               </div>
             </div>
           </section>
 
-          {/* Right Card: Detail Soal & Pilih Materi */}
+          {/* Right Card: Detail Soal & Pilih Materi -> Pilih Paket */}
           <section className="lg:col-span-8 bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
             <div className="px-6 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h2 className="text-base font-bold text-slate-900">Detail Soal & Pilih Materi</h2>
+                <h2 className="text-base font-bold text-slate-900">
+                  Detail Soal, Materi & Pilihan Paket
+                </h2>
                 <p className="text-xs text-slate-500 mt-0.5">
-                  Klik salah satu paket materi untuk memilih sesi Try Out CBT Anda
+                  Pilih bidang materi, lalu pilih Paket 1 sampai Paket 6 untuk Try Out CBT
                 </p>
               </div>
               {selectedPack && (
                 <span className="text-xs font-semibold text-blue-700 bg-blue-50 border border-blue-200 px-3 py-1.5 rounded-lg tabular-nums">
-                  Terpilih: {selectedPack.name} ({selectedPack.questions.length} Soal)
+                  Terpilih: {selectedPack.name}
                 </span>
               )}
             </div>
 
             <div className="p-6 space-y-6">
-              {/* Materi Soal (9 Selectable Material Packs) */}
+              {/* Level 1: Pilih Materi */}
               <div>
                 <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-                  <h3 className="text-sm font-bold text-slate-800">Materi Soal</h3>
+                  <h3 className="text-sm font-bold text-slate-800">
+                    1. Pilih Materi Soal ({categories.length} Bidang)
+                  </h3>
                   <span className="text-xs text-slate-500">
-                    Pilih materi lalu klik Mulai Tes, atau klik Pembahasan
+                    Setiap materi memiliki 6 paket soal (50 soal/paket)
                   </span>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
-                  {packs.map((pack) => {
-                    const isSelected = selectedPack?.id === pack.id;
-                    const packSession = sessionsByPackId[pack.id];
-                    const packCompleted = packSession?.status === 'completed';
-                    const packRunning = packSession?.status === 'in_progress';
-                    const packEval = packCompleted
-                      ? evaluateExam(pack.questions, packSession.answers, PASSING_GRADE)
-                      : null;
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                  {categories.map((cat) => {
+                    const isCatActive = activeCategory?.id === cat.id;
+                    const catCompleted = cat.packs.filter(
+                      (p) => sessionsByPackId[p.id]?.status === 'completed'
+                    ).length;
+                    const catRunning = cat.packs.some(
+                      (p) => sessionsByPackId[p.id]?.status === 'in_progress'
+                    );
+                    const totalQuestions = cat.packs.reduce(
+                      (acc, p) => acc + p.questions.length,
+                      0
+                    );
 
                     return (
-                      <div
-                        key={pack.id}
-                        onClick={() => {
-                          onSelectPack(pack.id);
-                          if (notice) setNotice(null);
-                        }}
-                        role="button"
-                        tabIndex={0}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter' || e.key === ' ') {
-                            e.preventDefault();
-                            onSelectPack(pack.id);
-                          }
-                        }}
-                        className={`rounded-xl border p-4 flex flex-col justify-between gap-3 transition-all cursor-pointer ${
-                          isSelected
-                            ? 'border-blue-600 bg-blue-50/50 ring-1 ring-blue-600'
+                      <button
+                        key={cat.id}
+                        type="button"
+                        onClick={() => handleSelectCategory(cat.id)}
+                        className={`text-left rounded-xl border p-3.5 flex items-center gap-3 transition-all cursor-pointer ${
+                          isCatActive
+                            ? 'border-blue-600 bg-blue-50/70 ring-1 ring-blue-600'
                             : 'border-slate-200 bg-slate-50/60 hover:border-blue-300 hover:bg-white'
                         }`}
                       >
-                        <div className="flex items-start gap-3">
-                          <div
-                            className={`w-10 h-10 rounded-lg border flex items-center justify-center shrink-0 transition-colors ${
-                              isSelected
-                                ? 'bg-blue-600 text-white border-blue-600'
-                                : 'bg-blue-50 text-blue-600 border-blue-100'
-                            }`}
-                          >
-                            {getPackIcon(pack.id)}
-                          </div>
-                          <div className="min-w-0 flex-1">
-                            <div className="flex items-center justify-between gap-1.5">
-                              <h4 className="text-sm font-bold text-slate-900 truncate">
-                                {pack.name}
-                              </h4>
-                              {packCompleted && packEval && (
-                                <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-700 tabular-nums shrink-0">
-                                  Skor {packEval.score}
-                                </span>
-                              )}
-                              {packRunning && (
-                                <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-700 shrink-0">
-                                  Berjalan
-                                </span>
-                              )}
-                            </div>
-                            <p className="text-xs text-slate-500 mt-0.5 tabular-nums">
-                              {pack.questions.length} Soal · {pack.durationMinutes} Menit
-                            </p>
-                          </div>
+                        <div
+                          className={`w-10 h-10 rounded-lg border flex items-center justify-center shrink-0 transition-colors ${
+                            isCatActive
+                              ? 'bg-blue-600 text-white border-blue-600'
+                              : 'bg-blue-50 text-blue-600 border-blue-100'
+                          }`}
+                        >
+                          {getPackIcon(cat.id)}
                         </div>
-
-                        <div className="pt-2 border-t border-slate-200/70 flex items-center justify-between">
-                          <span
-                            className={`text-[11px] font-semibold ${
-                              isSelected ? 'text-blue-700' : 'text-slate-400'
-                            }`}
-                          >
-                            {isSelected ? 'Paket Aktif' : 'Pilih Paket'}
-                          </span>
-                          <button
-                            type="button"
-                            disabled={pack.questions.length === 0}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              onSelectPack(pack.id);
-                              onViewResults(pack.id);
-                            }}
-                            className="inline-flex items-center gap-1 text-xs font-semibold text-blue-600 hover:text-blue-700 cursor-pointer"
-                          >
-                            Pembahasan
-                            <ChevronRight className="w-3.5 h-3.5" />
-                          </button>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center justify-between gap-1">
+                            <h4 className="text-sm font-bold text-slate-900 truncate">
+                              {cat.name}
+                            </h4>
+                            {catRunning && (
+                              <span className="w-2 h-2 rounded-full bg-amber-500 shrink-0" title="Ada paket berjalan" />
+                            )}
+                          </div>
+                          <p className="text-[11px] text-slate-500 mt-0.5 tabular-nums">
+                            {cat.packs.length} Paket · {totalQuestions} Soal
+                          </p>
+                          <p className="text-[10px] font-semibold mt-0.5 tabular-nums text-emerald-700">
+                            {catCompleted}/{cat.packs.length} Selesai
+                          </p>
                         </div>
-                      </div>
+                      </button>
                     );
                   })}
                 </div>
               </div>
+
+              {/* Level 2: Pilih Paket Soal dalam Materi Terpilih */}
+              {activeCategory && (
+                <div className="pt-4 border-t border-slate-100">
+                  <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <h3 className="text-sm font-bold text-slate-800">
+                      2. Pilih Paket Soal — {activeCategory.name}
+                    </h3>
+                    <span className="text-xs text-slate-500">
+                      Klik paket untuk mengaktifkan, atau langsung klik Pembahasan
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                    {activeCategory.packs.map((pack, idx) => {
+                      const isSelected = selectedPack?.id === pack.id;
+                      const packSession = sessionsByPackId[pack.id];
+                      const packCompleted = packSession?.status === 'completed';
+                      const packRunning = packSession?.status === 'in_progress';
+                      const packEval = packCompleted
+                        ? evaluateExam(pack.questions, packSession.answers, PASSING_GRADE)
+                        : null;
+                      const displayLabel = pack.packNumber
+                        ? `Paket ${pack.packNumber}`
+                        : pack.name;
+
+                      return (
+                        <div
+                          key={pack.id}
+                          onClick={() => {
+                            onSelectPack(pack.id);
+                            if (notice) setNotice(null);
+                          }}
+                          role="button"
+                          tabIndex={0}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault();
+                              onSelectPack(pack.id);
+                            }
+                          }}
+                          className={`rounded-xl border p-3.5 flex flex-col justify-between gap-2.5 transition-all cursor-pointer ${
+                            isSelected
+                              ? 'border-blue-600 bg-blue-50/50 ring-1 ring-blue-600'
+                              : 'border-slate-200 bg-white hover:border-blue-300 hover:bg-slate-50/60'
+                          }`}
+                        >
+                          <div>
+                            <div className="flex items-center justify-between gap-1.5">
+                              <span className="text-xs sm:text-sm font-bold text-slate-900 truncate">
+                                {displayLabel}
+                              </span>
+                              {packCompleted && packEval ? (
+                                <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-700 tabular-nums shrink-0">
+                                  Skor {packEval.score}
+                                </span>
+                              ) : packRunning ? (
+                                <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-700 shrink-0">
+                                  Berjalan
+                                </span>
+                              ) : isSelected ? (
+                                <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-blue-100 text-blue-700 shrink-0">
+                                  Aktif
+                                </span>
+                              ) : null}
+                            </div>
+                            <p className="text-[11px] text-slate-500 mt-1 line-clamp-2 leading-relaxed">
+                              {pack.subtitle}
+                            </p>
+                            <p className="text-[11px] font-medium text-slate-600 mt-1.5 tabular-nums">
+                              {pack.questions.length} Soal · {pack.durationMinutes} Menit
+                            </p>
+                          </div>
+
+                          <div className="pt-2 border-t border-slate-100 flex items-center justify-between">
+                            <span
+                              className={`text-[11px] font-semibold ${
+                                isSelected ? 'text-blue-700' : 'text-slate-400'
+                              }`}
+                            >
+                              {isSelected ? 'Paket Terpilih' : `Pilih ${displayLabel}`}
+                            </span>
+                            <button
+                              type="button"
+                              disabled={pack.questions.length === 0}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onSelectPack(pack.id);
+                                onViewResults(pack.id);
+                              }}
+                              className="inline-flex items-center gap-0.5 text-xs font-semibold text-blue-600 hover:text-blue-700 cursor-pointer"
+                            >
+                              Pembahasan
+                              <ChevronRight className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
 
               {/* Selected Pack Summary & Info Boxes */}
               {selectedPack && (

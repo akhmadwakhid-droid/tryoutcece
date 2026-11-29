@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { DashboardView } from './components/DashboardView';
 import { ExamView } from './components/ExamView';
-import { ImportJsonModal } from './components/ImportJsonModal';
 import { ResultReviewView } from './components/ResultReviewView';
 import { StartExamConfirmModal } from './components/StartExamConfirmModal';
 import {
@@ -12,21 +11,22 @@ import {
   ExamSession,
   MaterialPack,
   Participant,
-  Question,
   ViewMode,
 } from './types';
 import { calculateDurationSeconds } from './utils/examUtils';
 
 const STORAGE_KEYS = {
-  PACKS: 'uknpdpd_cbt_packs_v3',
+  PACKS: 'uknpdpd_cbt_packs_v4',
   SELECTED_PACK: 'ukmppd_cbt_selected_pack_v2',
   PARTICIPANT: 'uknpdpd_cbt_participant_v3',
-  SESSIONS: 'uknpdpd_cbt_sessions_v3',
+  SESSIONS: 'uknpdpd_cbt_sessions_v4',
 };
 
 const LEGACY_KEYS = {
-  PACKS: 'ukmppd_cbt_packs_v2',
-  SESSIONS: 'ukmppd_cbt_sessions_v2',
+  PACKS_V3: 'uknpdpd_cbt_packs_v3',
+  PACKS_V2: 'ukmppd_cbt_packs_v2',
+  SESSIONS_V3: 'uknpdpd_cbt_sessions_v3',
+  SESSIONS_V2: 'ukmppd_cbt_sessions_v2',
 };
 
 function createFreshSession(pack: MaterialPack): ExamSession {
@@ -42,22 +42,35 @@ function createFreshSession(pack: MaterialPack): ExamSession {
 }
 
 export default function App() {
-  const [packs, setPacks] = useState<MaterialPack[]>(() => {
+  const [packs] = useState<MaterialPack[]>(() => {
     try {
-      const saved = localStorage.getItem(STORAGE_KEYS.PACKS);
-      if (saved) {
-        const parsed = JSON.parse(saved);
+      const savedV4 = localStorage.getItem(STORAGE_KEYS.PACKS);
+      if (savedV4) {
+        const parsed = JSON.parse(savedV4);
         if (Array.isArray(parsed) && parsed.length > 0) return parsed;
       }
-      const legacySaved = localStorage.getItem(LEGACY_KEYS.PACKS);
-      if (legacySaved) {
+
+      const customPacks: MaterialPack[] = [];
+      const seenCustomIds = new Set<string>();
+      for (const legacyKey of [LEGACY_KEYS.PACKS_V3, LEGACY_KEYS.PACKS_V2]) {
+        const legacySaved = localStorage.getItem(legacyKey);
+        if (!legacySaved) continue;
         const parsedLegacy = JSON.parse(legacySaved);
         if (Array.isArray(parsedLegacy)) {
-          const customPacks = parsedLegacy.filter(
-            (p: MaterialPack) => typeof p?.id === 'string' && p.id.startsWith('custom-')
-          );
-          return [...DEFAULT_MATERIAL_PACKS, ...customPacks];
+          parsedLegacy.forEach((p: MaterialPack) => {
+            if (typeof p?.id === 'string' && p.id.startsWith('custom-') && !seenCustomIds.has(p.id)) {
+              seenCustomIds.add(p.id);
+              customPacks.push({
+                ...p,
+                categoryId: p.categoryId ?? 'custom',
+                categoryName: p.categoryName ?? 'Paket Kustom',
+              });
+            }
+          });
         }
+      }
+      if (customPacks.length > 0) {
+        return [...DEFAULT_MATERIAL_PACKS, ...customPacks];
       }
     } catch {
       // ignore invalid storage
@@ -89,9 +102,13 @@ export default function App() {
     Record<string, ExamSession>
   >(() => {
     try {
-      const saved = localStorage.getItem(STORAGE_KEYS.SESSIONS);
-      if (saved) return JSON.parse(saved);
-      const legacySaved = localStorage.getItem(LEGACY_KEYS.SESSIONS);
+      const savedV4 = localStorage.getItem(STORAGE_KEYS.SESSIONS);
+      if (savedV4) return JSON.parse(savedV4);
+
+      const savedV3 = localStorage.getItem(LEGACY_KEYS.SESSIONS_V3);
+      if (savedV3) return JSON.parse(savedV3);
+
+      const legacySaved = localStorage.getItem(LEGACY_KEYS.SESSIONS_V2);
       if (legacySaved) {
         const parsedLegacy = JSON.parse(legacySaved) as Record<string, ExamSession>;
         const migrated = { ...parsedLegacy };
@@ -105,7 +122,6 @@ export default function App() {
   });
 
   const [viewMode, setViewMode] = useState<ViewMode>('dashboard');
-  const [importModalOpen, setImportModalOpen] = useState(false);
   const [showScorePopup, setShowScorePopup] = useState(false);
   const [pendingExamStart, setPendingExamStart] = useState<{
     packId: string;
@@ -276,74 +292,6 @@ export default function App() {
     setViewMode('results');
   }, []);
 
-  const handleImportQuestions = useCallback(
-    ({
-      questions,
-      targetPackId,
-      newPackName,
-      mode,
-      durationMinutes,
-    }: {
-      questions: Question[];
-      targetPackId: string;
-      newPackName?: string;
-      mode: 'replace' | 'append';
-      durationMinutes: number;
-    }) => {
-      if (targetPackId === '__new__' && newPackName) {
-        const newId = `custom-${Date.now()}`;
-        const createdPack: MaterialPack = {
-          id: newId,
-          name: newPackName,
-          subtitle: `Paket Materi Kustom (${questions.length} Soal)`,
-          durationMinutes,
-          questions,
-        };
-        setPacks((prev) => [...prev, createdPack]);
-        setSelectedPackId(newId);
-        return;
-      }
-
-      setPacks((prev) =>
-        prev.map((pack) => {
-          if (pack.id !== targetPackId) return pack;
-          let updatedQuestions: Question[];
-          if (mode === 'replace') {
-            updatedQuestions = questions;
-          } else {
-            const existingIds = new Set(pack.questions.map((q) => q.id));
-            const deduped = questions.map((q, idx) =>
-              existingIds.has(q.id)
-                ? { ...q, id: `${q.id}-${Date.now()}-${idx}` }
-                : q
-            );
-            updatedQuestions = [...pack.questions, ...deduped];
-          }
-          return {
-            ...pack,
-            durationMinutes,
-            questions: updatedQuestions,
-          };
-        })
-      );
-
-      // Reset session for that modified pack
-      setSessionsByPackId((prev) => {
-        const copy = { ...prev };
-        delete copy[targetPackId];
-        return copy;
-      });
-      setSelectedPackId(targetPackId);
-    },
-    []
-  );
-
-  const handleResetDefaultPacks = useCallback(() => {
-    setPacks(DEFAULT_MATERIAL_PACKS);
-    setSessionsByPackId({});
-    setSelectedPackId(DEFAULT_MATERIAL_PACKS[0].id);
-  }, []);
-
   return (
     <>
       {viewMode === 'dashboard' && (
@@ -357,7 +305,6 @@ export default function App() {
           onStartExam={handleRequestStartExam}
           onViewResults={(packId) => handleViewResults(packId, false)}
           onViewResultsWithPopup={(packId) => handleViewResults(packId, true)}
-          onOpenImportModal={() => setImportModalOpen(true)}
         />
       )}
 
@@ -395,15 +342,6 @@ export default function App() {
           }}
         />
       )}
-
-      <ImportJsonModal
-        isOpen={importModalOpen}
-        onClose={() => setImportModalOpen(false)}
-        packs={packs}
-        selectedPackId={selectedPackId}
-        onImport={handleImportQuestions}
-        onResetDefault={handleResetDefaultPacks}
-      />
 
       <StartExamConfirmModal
         isOpen={Boolean(pendingExamStart)}

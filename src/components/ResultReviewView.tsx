@@ -144,6 +144,21 @@ export const ResultReviewView: React.FC<ResultReviewViewProps> = ({
     setActiveFilteredIdx(0);
   };
 
+  const packGroups = useMemo(() => {
+    const groups: { categoryName: string; items: MaterialPack[] }[] = [];
+    const indexMap = new Map<string, number>();
+    packs.forEach((p) => {
+      const cat = p.categoryName ?? (p.id.startsWith('custom-') ? 'Paket Kustom' : p.name);
+      if (!indexMap.has(cat)) {
+        indexMap.set(cat, groups.length);
+        groups.push({ categoryName: cat, items: [p] });
+      } else {
+        groups[indexMap.get(cat)!].items.push(p);
+      }
+    });
+    return groups;
+  }, [packs]);
+
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col">
       {/* Top Bar */}
@@ -168,12 +183,16 @@ export const ResultReviewView: React.FC<ResultReviewViewProps> = ({
               aria-label="Pilih Paket Materi"
               value={activePack?.id ?? ''}
               onChange={(e) => onChangeActivePack(e.target.value)}
-              className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm font-semibold text-slate-800 focus:border-blue-600 focus:outline-none"
+              className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm font-semibold text-slate-800 focus:border-blue-600 focus:outline-none max-w-[260px]"
             >
-              {packs.map((p) => (
-                <option key={p.id} value={p.id}>
-                  Materi: {p.name} ({p.questions.length} Soal)
-                </option>
+              {packGroups.map((group) => (
+                <optgroup key={group.categoryName} label={group.categoryName}>
+                  {group.items.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name} ({p.questions.length} Soal)
+                    </option>
+                  ))}
+                </optgroup>
               ))}
             </select>
 
