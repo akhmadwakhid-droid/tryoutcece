@@ -1,0 +1,6 @@
+{
+  "name": "Try Out CBT UKMPPD Kedokteran",
+  "description": "Simulasi Ujian Computer-Based Test (CBT) UKMPPD Kedokteran lengkap dengan manajemen soal JSON, hitung mundur ujian, dan pembahasan klinis.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
