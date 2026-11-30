@@ -25,6 +25,7 @@ export interface Participant {
   category: string;
   accessStatus: string;
   examTitle: string;
+  avatarUrl?: string;
 }
 
 export type ExamStatus = 'not_started' | 'in_progress' | 'completed';

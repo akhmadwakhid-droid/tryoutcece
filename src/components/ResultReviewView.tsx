@@ -21,8 +21,9 @@ import {
   Participant,
   ReviewStatusFilter,
 } from '../types';
-import { evaluateExam, getInitials, OPTION_LETTERS } from '../utils/examUtils';
+import { evaluateExam, OPTION_LETTERS } from '../utils/examUtils';
 import { buildDetailedExplanation } from '../utils/explanationUtils';
+import { ProfileAvatar } from './ProfileAvatar';
 
 interface ResultReviewViewProps {
   participant: Participant;
@@ -170,9 +171,12 @@ export const ResultReviewView: React.FC<ResultReviewViewProps> = ({
       <header className="sticky top-0 z-30 bg-white border-b border-slate-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-9 h-9 rounded-full bg-blue-600 text-white flex items-center justify-center text-xs font-bold shrink-0">
-              {getInitials(participant.name)}
-            </div>
+            <ProfileAvatar
+              name={participant.name}
+              avatarUrl={participant.avatarUrl}
+              size="sm"
+              className="border border-slate-200"
+            />
             <div className="min-w-0">
               <h1 className="text-sm sm:text-base font-bold text-slate-900 truncate">
                 Hasil & Pembahasan — {activePack?.name}

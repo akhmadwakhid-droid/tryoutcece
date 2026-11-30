@@ -4,6 +4,7 @@ import {
   Baby,
   BookOpen,
   Brain,
+  Camera,
   CheckCircle2,
   ChevronRight,
   Clock,
@@ -16,11 +17,13 @@ import {
   Play,
   RotateCcw,
   Stethoscope,
+  Users,
   X,
 } from 'lucide-react';
 import { ExamSession, MaterialPack, Participant } from '../types';
-import { evaluateExam, getInitials } from '../utils/examUtils';
-import { PASSING_GRADE } from '../data/sampleQuestions';
+import { evaluateExam } from '../utils/examUtils';
+import { DEFAULT_PARTICIPANT, PASSING_GRADE } from '../data/sampleQuestions';
+import { ProfileAvatar } from './ProfileAvatar';
 
 interface DashboardViewProps {
   participant: Participant;
@@ -54,6 +57,8 @@ function getPackIcon(packId: string) {
       return <HeartHandshake className="w-5 h-5" />;
     case 'tht':
       return <Ear className="w-5 h-5" />;
+    case 'ikm':
+      return <Users className="w-5 h-5" />;
     default:
       return <BookOpen className="w-5 h-5" />;
   }
@@ -73,6 +78,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   const [editingProfile, setEditingProfile] = useState(false);
   const [draftName, setDraftName] = useState(participant.name);
   const [draftEmail, setDraftEmail] = useState(participant.email);
+  const [draftAvatarUrl, setDraftAvatarUrl] = useState(participant.avatarUrl);
   const [notice, setNotice] = useState<string | null>(null);
 
   const selectedPack = packs.find((p) => p.id === selectedPackId) ?? packs[0];
@@ -128,6 +134,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       ...participant,
       name: draftName.trim() || participant.name,
       email: draftEmail.trim() || participant.email,
+      avatarUrl: draftAvatarUrl,
     });
     setEditingProfile(false);
   };
@@ -135,7 +142,20 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   const handleOpenEdit = () => {
     setDraftName(participant.name);
     setDraftEmail(participant.email);
+    setDraftAvatarUrl(participant.avatarUrl);
     setEditingProfile(true);
+  };
+
+  const handleAvatarFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        setDraftAvatarUrl(reader.result);
+      }
+    };
+    reader.readAsDataURL(file);
   };
 
   const handleResultClick = () => {
@@ -213,9 +233,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             <div className="p-6">
               {/* Avatar + Name + Email */}
               <div className="flex flex-col items-center text-center pb-6 border-b border-slate-100">
-                <div className="w-20 h-20 rounded-full bg-blue-600 text-white flex items-center justify-center text-2xl font-bold tracking-tight shadow-xs mb-4">
-                  {getInitials(participant.name)}
-                </div>
+                <ProfileAvatar
+                  name={participant.name}
+                  avatarUrl={participant.avatarUrl}
+                  size="xl"
+                  className="ring-4 ring-blue-50 border border-slate-200 shadow-sm mb-4"
+                />
                 <h3 className="text-lg font-bold text-slate-900">{participant.name}</h3>
                 <p className="text-sm text-slate-500 mt-0.5 break-all">{participant.email}</p>
               </div>
@@ -571,6 +594,35 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               </button>
             </div>
             <div className="p-6 space-y-4">
+              <div className="flex items-center gap-4 pb-3 border-b border-slate-100">
+                <ProfileAvatar
+                  name={draftName || participant.name}
+                  avatarUrl={draftAvatarUrl}
+                  size="lg"
+                  className="ring-2 ring-blue-100 border border-slate-200"
+                />
+                <div className="flex flex-wrap items-center gap-2">
+                  <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer">
+                    <Camera className="w-3.5 h-3.5" />
+                    Ganti Foto
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={handleAvatarFileChange}
+                      className="sr-only"
+                    />
+                  </label>
+                  {draftAvatarUrl !== DEFAULT_PARTICIPANT.avatarUrl && (
+                    <button
+                      type="button"
+                      onClick={() => setDraftAvatarUrl(DEFAULT_PARTICIPANT.avatarUrl)}
+                      className="px-3 py-1.5 rounded-lg text-xs font-medium text-blue-600 hover:bg-blue-50 cursor-pointer"
+                    >
+                      Gunakan Foto Awal
+                    </button>
+                  )}
+                </div>
+              </div>
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
                   Nama Peserta

@@ -17,6 +17,12 @@ import { GEH_P3_QUESTIONS } from './packs/geh_p3';
 import { GEH_P4_QUESTIONS } from './packs/geh_p4';
 import { GEH_P5_QUESTIONS } from './packs/geh_p5';
 import { GEH_P6_QUESTIONS } from './packs/geh_p6';
+import { IKM_QUESTIONS } from './packs/ikm';
+import { IKM_P2_QUESTIONS } from './packs/ikm_p2';
+import { IKM_P3_QUESTIONS } from './packs/ikm_p3';
+import { IKM_P4_QUESTIONS } from './packs/ikm_p4';
+import { IKM_P5_QUESTIONS } from './packs/ikm_p5';
+import { IKM_P6_QUESTIONS } from './packs/ikm_p6';
 import { NEFROLOGI_QUESTIONS } from './packs/nefrologi';
 import { NEFROLOGI_P2_QUESTIONS } from './packs/nefrologi_p2';
 import { NEFROLOGI_P3_QUESTIONS } from './packs/nefrologi_p3';
@@ -60,6 +66,7 @@ export const DEFAULT_PARTICIPANT: Participant = {
   category: 'Try Out CBT',
   accessStatus: 'Akses Penuh Aktif',
   examTitle: 'Try Out CBT UKNPDPD Kedokteran',
+  avatarUrl: '/assets/aistudio/WhatsApp_Image_2026-11-23_at_08.59.54_dce9b443.jpeg',
 };
 
 export const PASSING_GRADE = 66;
@@ -182,6 +189,18 @@ const CATEGORY_SEEDS: CategorySeed[] = [
       { packNumber: 4, subtitle: 'Rinologi & Sinusitis: Rinitis Alergi, Rinosinusitis, Polip & Epistaksis', questions: THT_P4_QUESTIONS },
       { packNumber: 5, subtitle: 'Faringologi, Tonsil, Laringologi, Abses Leher Dalam & Benda Asing', questions: THT_P5_QUESTIONS },
       { packNumber: 6, subtitle: 'Onkologi Kepala-Leher (KNF/JNA), Kelenjar Ludah, Kista Leher & Trauma', questions: THT_P6_QUESTIONS },
+    ],
+  },
+  {
+    categoryId: 'ikm',
+    categoryName: 'IKM',
+    packs: [
+      { packNumber: 1, subtitle: 'Metodologi Riset, Desain Studi, Uji Diagnostik & Terapeutik', questions: IKM_QUESTIONS },
+      { packNumber: 2, subtitle: 'Biostatistik, Bias Penelitian, Surveilans, KLB & Imunisasi', questions: IKM_P2_QUESTIONS },
+      { packNumber: 3, subtitle: 'Kedokteran Keluarga, Komunikasi (SPIKES), Promkes & Perilaku', questions: IKM_P3_QUESTIONS },
+      { packNumber: 4, subtitle: 'SKN, Puskesmas & Posyandu ILP, Rujukan, RS & Manajemen Risiko', questions: IKM_P4_QUESTIONS },
+      { packNumber: 5, subtitle: 'BPJS Kesehatan & TK, INA-CBG, KRIS, Fraud JKN & Jasa Raharja', questions: IKM_P5_QUESTIONS },
+      { packNumber: 6, subtitle: 'Keselamatan Kerja (K3), Kesling, Gizi Komunitas, KIA & Medikolegal', questions: IKM_P6_QUESTIONS },
     ],
   },
 ];

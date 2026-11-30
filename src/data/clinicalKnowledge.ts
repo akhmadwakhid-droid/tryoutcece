@@ -1063,5 +1063,64 @@ export const CLINICAL_CONCEPTS: ClinicalConceptEntry[] = [
     detail:
       'Amenorea, mual muntah, dan linea nigra termasuk tanda presumptif (tidak pasti); Chadwick, Hegar, Goodell sign, kontraksi Braxton Hicks, dan kadar beta-hCG positif termasuk tanda mungkin/probable yang masih bisa ditemukan pada kondisi lain (misal mola/tumor).',
   },
+  // =========================================================================
+  // IKM (EPIDEMIOLOGI, BIOSTATISTIK, KESMAS, BIOETIKA & K3)
+  // =========================================================================
+  {
+    id: 'ikm_study_designs',
+    label: 'Desain Penelitian Epidemiologi',
+    patterns: [/\bkohort\b|\bkasus-?kontrol\b|\bpotong lintang\b|\bcross-?sectional\b|\bekologis\b|\buji klinis\b/i],
+    detail:
+      'Potong lintang (cross-sectional) mengukur paparan & penyakit bersamaan (ukuran PR); Kasus-kontrol berawal dari sakit vs sehat ke masa lalu (ukuran OR); Kohort mengikuti paparan ke penyakit (ukuran RR); Uji klinis merupakan studi eksperimental acak.',
+  },
+  {
+    id: 'ikm_biostatistik_uji',
+    label: 'Uji Statistik Parametrik vs Non-Parametrik',
+    patterns: [/\bchi-?square\b|\bfisher exact\b|\bmcnemar\b|\bwilcoxon\b|\bmann-?whitney\b|\bkruskal-?wallis\b|\banova\b|\bpearson\b|\bspearman\b|\bt-?test\b/i],
+    detail:
+      'T-test independen/ANOVA untuk numerik normal antar kelompok berbeda (non-parametriknya Mann-Whitney/Kruskal-Wallis); Paired T-test/Repeated ANOVA untuk numerik normal berpasangan (non-parametriknya Wilcoxon/Friedman); Chi-Square/Fisher Exact untuk kategorik tidak berpasangan; McNemar untuk kategorik berpasangan; Pearson/Spearman untuk korelasi.',
+  },
+  {
+    id: 'ikm_biases',
+    label: 'Bias Penelitian Epidemiologi',
+    patterns: [/\brecall bias\b|\bhawthorne\b|\blead-?time\b|\blength-?time\b|\bberkson\b|\bselection bias\b/i],
+    detail:
+      'Recall bias terjadi karena perbedaan daya ingat kasus vs kontrol; Hawthorne effect terjadi karena subjek berubah saat diamati; Berkson bias terjadi akibat perbedaan probabilitas dirawat di RS; Lead-time bias membuat survival tampak lebih lama akibat deteksi dini tanpa menunda kematian; Length-time bias menjaring tumor tumbuh lambat.',
+  },
+  {
+    id: 'ikm_puskesmas_manajemen',
+    label: 'Manajemen Puskesmas & Posyandu',
+    patterns: [/\bRUK\b|\bRPK\b|\blokakarya mini\b|\bposyandu\b|\bPIS-?PK\b|\bIKS\b|\bkapitasi\b|\bINA-?CBG/i],
+    detail:
+      'RUK disusun untuk usulan tahun N+1 sedangkan RPK untuk pelaksanaan tahun berjalan; Lokmin bulanan bersifat internal sedangkan tribulanan lintas sektor; Posyandu Mandiri memiliki dana sehat >= 50% KK; Kapitasi adalah pembayaran prospektif FKTP sedangkan INA-CBGs di RS.',
+  },
+  {
+    id: 'ikm_bioetika_kaidah',
+    label: '4 Kaidah Dasar Bioetika',
+    patterns: [/\bautonomy\b|\bbeneficence\b|\bnon-?maleficence\b|\bjustice\b|\bpaternalisme\b|\beuthanasia\b/i],
+    detail:
+      'Autonomy menghormati hak keputusan pasien kompeten; Beneficence berbuat terbaik bagi kebaikan pasien; Non-maleficence mencegah bahaya/primum non nocere; Justice menjamin keadilan distribusi layanan tanpa diskriminasi.',
+  },
+  {
+    id: 'ikm_family_tools',
+    label: 'Instrumen Kedokteran Keluarga',
+    patterns: [/\bgenogram\b|\bfamily apgar\b|\bSCREEM\b|\becomap\b|\bfamily lifeline\b|\bfamily circle\b/i],
+    detail:
+      'Genogram memetakan riwayat biologis-herediter >= 3 generasi; Family APGAR mengukur fungsi dukungan internal keluarga (8-10 fungsional, 4-7 sedang, 0-3 berat); SCREEM mengidentifikasi sumber daya & hambatan; Family Circle memetakan interaksi & cakupan penyakit infeksius keluarga; Lifeline mencatat kronologi stresor hidup.',
+  },
+  {
+    id: 'ikm_jkn_fraud_cmg_kris',
+    label: 'JKN (Special CMG, Fraud PMK 16/2019, KRIS & Jasa Raharja)',
+    patterns: [/\bspecial cmg\b|\bupcoding\b|\bphantom billing\b|\bKRIS\b|\bjasa raharja\b/i],
+    detail:
+      'Special CMG adalah top-up klaim INA-CBG (special drug/procedure/prosthese/investigation, subacute, chronic); Upcoding menaikkan kode diagnosis ringan menjadi berat sedangkan Phantom billing menagihkan layanan fiktif; KRIS (Perpres 59/2024) mengecualikan perinatologi, ICU, jiwa, dan fasilitas khusus; Jasa Raharja menjamin KLL angkutan umum/ganda/tabrak lari (maks 20 jt rawat, 50 jt meninggal/cacat) dan mengecualikan laka tunggal.',
+  },
+  {
+    id: 'ikm_ilp_risiko_komunikasi',
+    label: 'Posyandu ILP, FMEA, SPIKES & Five-Star Doctor',
+    patterns: [/\bposyandu ilp\b|\bFMEA\b|\bSPIKES\b|\bfive-?star doctor\b/i],
+    detail:
+      'Posyandu ILP (Permendagri 13/2024) menempatkan Pelayanan Kesehatan di Meja 4 dan Penyuluhan di Meja 5; FMEA adalah analisis risiko prospektif (Severity x Occurrence x Detectability) berbeda dari RCA retrospektif; SPIKES adalah protokol menyampaikan berita buruk; Five-Star Doctor mencakup Care provider, Communicator, Community leader, Decision-maker, dan Manager.',
+  },
 ];
 

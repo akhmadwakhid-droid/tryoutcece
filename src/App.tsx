@@ -16,13 +16,14 @@ import {
 import { calculateDurationSeconds } from './utils/examUtils';
 
 const STORAGE_KEYS = {
-  PACKS: 'uknpdpd_cbt_packs_v4',
+  PACKS: 'uknpdpd_cbt_packs_v5',
   SELECTED_PACK: 'ukmppd_cbt_selected_pack_v2',
   PARTICIPANT: 'uknpdpd_cbt_participant_v3',
   SESSIONS: 'uknpdpd_cbt_sessions_v4',
 };
 
 const LEGACY_KEYS = {
+  PACKS_V4: 'uknpdpd_cbt_packs_v4',
   PACKS_V3: 'uknpdpd_cbt_packs_v3',
   PACKS_V2: 'ukmppd_cbt_packs_v2',
   SESSIONS_V3: 'uknpdpd_cbt_sessions_v3',
@@ -44,20 +45,19 @@ function createFreshSession(pack: MaterialPack): ExamSession {
 export default function App() {
   const [packs] = useState<MaterialPack[]>(() => {
     try {
-      const savedV4 = localStorage.getItem(STORAGE_KEYS.PACKS);
-      if (savedV4) {
-        const parsed = JSON.parse(savedV4);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-      }
-
       const customPacks: MaterialPack[] = [];
       const seenCustomIds = new Set<string>();
-      for (const legacyKey of [LEGACY_KEYS.PACKS_V3, LEGACY_KEYS.PACKS_V2]) {
-        const legacySaved = localStorage.getItem(legacyKey);
-        if (!legacySaved) continue;
-        const parsedLegacy = JSON.parse(legacySaved);
-        if (Array.isArray(parsedLegacy)) {
-          parsedLegacy.forEach((p: MaterialPack) => {
+      for (const key of [
+        STORAGE_KEYS.PACKS,
+        LEGACY_KEYS.PACKS_V4,
+        LEGACY_KEYS.PACKS_V3,
+        LEGACY_KEYS.PACKS_V2,
+      ]) {
+        const saved = localStorage.getItem(key);
+        if (!saved) continue;
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) {
+          parsed.forEach((p: MaterialPack) => {
             if (typeof p?.id === 'string' && p.id.startsWith('custom-') && !seenCustomIds.has(p.id)) {
               seenCustomIds.add(p.id);
               customPacks.push({
@@ -91,7 +91,14 @@ export default function App() {
   const [participant, setParticipant] = useState<Participant>(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEYS.PARTICIPANT);
-      if (saved) return JSON.parse(saved);
+      if (saved) {
+        const parsed = JSON.parse(saved) as Partial<Participant>;
+        return {
+          ...DEFAULT_PARTICIPANT,
+          ...parsed,
+          avatarUrl: parsed.avatarUrl || DEFAULT_PARTICIPANT.avatarUrl,
+        };
+      }
     } catch {
       // ignore
     }

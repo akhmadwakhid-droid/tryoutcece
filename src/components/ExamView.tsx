@@ -12,9 +12,9 @@ import { ExamSession, MaterialPack, Participant } from '../types';
 import {
   formatCountdown,
   getAnswerCounts,
-  getInitials,
   OPTION_LETTERS,
 } from '../utils/examUtils';
+import { ProfileAvatar } from './ProfileAvatar';
 
 interface ExamViewProps {
   participant: Participant;
@@ -88,9 +88,12 @@ export const ExamView: React.FC<ExamViewProps> = ({
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-4">
           {/* Left: Avatar + Name + Exam Pack Title */}
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-full bg-blue-600 text-white flex items-center justify-center text-sm font-bold shrink-0">
-              {getInitials(participant.name)}
-            </div>
+            <ProfileAvatar
+              name={participant.name}
+              avatarUrl={participant.avatarUrl}
+              size="md"
+              className="border border-slate-200"
+            />
             <div className="min-w-0">
               <p className="text-sm font-bold text-slate-900 truncate">
                 {participant.name}
