@@ -12,6 +12,7 @@ import { ExamSession, MaterialPack, Participant } from '../types';
 import {
   formatCountdown,
   getAnswerCounts,
+  getEffectiveOptionOrder,
   OPTION_LETTERS,
 } from '../utils/examUtils';
 import { ProfileAvatar } from './ProfileAvatar';
@@ -97,8 +98,14 @@ export const ExamView: React.FC<ExamViewProps> = ({
             <div className="min-w-0">
               <p className="text-sm font-bold text-slate-900 truncate">
                 {participant.name}
+                {participant.participantId ? (
+                  <span className="ml-1.5 text-xs font-medium text-slate-500 tabular-nums">
+                    ({participant.participantId})
+                  </span>
+                ) : null}
               </p>
               <p className="text-xs text-slate-500 truncate">
+                {participant.institution ? `${participant.institution} · ` : ''}
                 {participant.examTitle} — <span className="font-semibold text-blue-700">{pack.name}</span> ({questions.length} Soal)
               </p>
             </div>
@@ -159,16 +166,20 @@ export const ExamView: React.FC<ExamViewProps> = ({
 
               {/* 5 Options A-E */}
               <div className="mt-6 space-y-3" role="radiogroup" aria-label="Pilihan Jawaban">
-                {currentQuestion.options.map((optText, idx) => {
-                  const isSelected = selectedOption === idx;
-                  const letter = OPTION_LETTERS[idx];
+                {getEffectiveOptionOrder(
+                  currentQuestion,
+                  session.optionOrders?.[currentQuestion.id]
+                ).map((origIdx, displayIdx) => {
+                  const optText = currentQuestion.options[origIdx];
+                  const isSelected = selectedOption === origIdx;
+                  const letter = OPTION_LETTERS[displayIdx];
                   return (
                     <button
-                      key={letter}
+                      key={`${currentQuestion.id}-${origIdx}`}
                       type="button"
                       role="radio"
                       aria-checked={isSelected}
-                      onClick={() => onSelectAnswer(currentQuestion.id, idx)}
+                      onClick={() => onSelectAnswer(currentQuestion.id, origIdx)}
                       className={`w-full text-left flex items-start gap-3.5 p-4 rounded-xl border transition-all duration-150 cursor-pointer ${
                         isSelected
                           ? 'bg-blue-50/75 border-blue-600 ring-1 ring-blue-600'

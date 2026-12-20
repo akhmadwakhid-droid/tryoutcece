@@ -21,7 +21,12 @@ import {
   Participant,
   ReviewStatusFilter,
 } from '../types';
-import { evaluateExam, OPTION_LETTERS } from '../utils/examUtils';
+import {
+  applyOptionOrder,
+  evaluateExam,
+  mapOriginalToDisplayIndex,
+  OPTION_LETTERS,
+} from '../utils/examUtils';
 import { buildDetailedExplanation } from '../utils/explanationUtils';
 import { ProfileAvatar } from './ProfileAvatar';
 
@@ -99,15 +104,20 @@ export const ResultReviewView: React.FC<ResultReviewViewProps> = ({
     return Array.from(unique);
   }, [questions]);
 
+  const optionOrders = session?.optionOrders;
+
   const indexedQuestions = useMemo(
     () =>
       questions.map((q, index) => {
-        const userChoice = answers[q.id];
-        const isUnanswered = userChoice === undefined || userChoice === null;
-        const isCorrect = !isUnanswered && userChoice === q.correctIndex;
-        const isIncorrect = !isUnanswered && userChoice !== q.correctIndex;
+        const rawOrder = optionOrders?.[q.id];
+        const displayQuestion = applyOptionOrder(q, rawOrder);
+        const rawUserChoice = answers[q.id];
+        const userChoice = mapOriginalToDisplayIndex(q, rawOrder, rawUserChoice);
+        const isUnanswered = rawUserChoice === undefined || rawUserChoice === null;
+        const isCorrect = !isUnanswered && rawUserChoice === q.correctIndex;
+        const isIncorrect = !isUnanswered && rawUserChoice !== q.correctIndex;
         return {
-          question: q,
+          question: displayQuestion,
           originalNumber: index + 1,
           userChoice,
           isUnanswered,
@@ -115,7 +125,7 @@ export const ResultReviewView: React.FC<ResultReviewViewProps> = ({
           isIncorrect,
         };
       }),
-    [questions, answers]
+    [questions, answers, optionOrders]
   );
 
   const filteredQuestions = useMemo(() => {
@@ -182,7 +192,10 @@ export const ResultReviewView: React.FC<ResultReviewViewProps> = ({
                 Hasil & Pembahasan — {activePack?.name}
               </h1>
               <p className="text-xs text-slate-500 truncate">
-                {participant.name} · {participant.category}
+                {participant.name}
+                {participant.participantId ? ` (${participant.participantId})` : ''}
+                {participant.institution ? ` · ${participant.institution}` : ''}
+                {` · ${participant.category}`}
               </p>
             </div>
           </div>

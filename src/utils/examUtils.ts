@@ -39,6 +39,129 @@ export function calculateDurationSeconds(durationMinutes = 60): number {
   return Math.max(60, Math.round(durationMinutes * 60));
 }
 
+export function isValidOptionOrder(
+  order: unknown,
+  length = 5
+): order is number[] {
+  if (!Array.isArray(order) || order.length !== length) return false;
+  const seen = new Set<number>();
+  for (const val of order) {
+    if (typeof val !== 'number' || !Number.isInteger(val) || val < 0 || val >= length) {
+      return false;
+    }
+    if (seen.has(val)) return false;
+    seen.add(val);
+  }
+  return true;
+}
+
+export function shuffleIndices(length = 5): number[] {
+  const arr = Array.from({ length }, (_, i) => i);
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+function ordersEqual(a: number[], b: number[]): boolean {
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) {
+    if (a[i] !== b[i]) return false;
+  }
+  return true;
+}
+
+/**
+ * Generates a fresh random A-E option permutation for each question in a pack.
+ * When previousOrders is supplied (e.g., retake), avoids repeating the same order
+ * and tries to move the correct option to a different display letter (A-E).
+ */
+export function generateOptionOrdersForPack(
+  questions: Question[],
+  previousOrders?: Record<string, number[]>
+): Record<string, number[]> {
+  const nextOrders: Record<string, number[]> = {};
+  for (const q of questions) {
+    const len = q.options.length;
+    const prevRaw = previousOrders?.[q.id];
+    const prevOrder = isValidOptionOrder(prevRaw, len) ? prevRaw : undefined;
+    const prevCorrectPos = prevOrder ? prevOrder.indexOf(q.correctIndex) : q.correctIndex;
+
+    let candidate = shuffleIndices(len);
+    for (let attempt = 0; attempt < 32; attempt++) {
+      const sameOrder = prevOrder ? ordersEqual(candidate, prevOrder) : false;
+      const sameCorrectPos =
+        prevOrder !== undefined && candidate.indexOf(q.correctIndex) === prevCorrectPos;
+      if (!sameOrder && !sameCorrectPos) {
+        break;
+      }
+      candidate = shuffleIndices(len);
+    }
+
+    if (prevOrder && ordersEqual(candidate, prevOrder) && len >= 2) {
+      candidate = [...candidate.slice(1), candidate[0]];
+    }
+
+    nextOrders[q.id] = candidate;
+  }
+  return nextOrders;
+}
+
+export function getEffectiveOptionOrder(
+  question: Question,
+  rawOrder?: number[]
+): number[] {
+  const len = question.options.length;
+  if (isValidOptionOrder(rawOrder, len)) return rawOrder;
+  return Array.from({ length: len }, (_, i) => i);
+}
+
+export function mapOriginalToDisplayIndex(
+  question: Question,
+  rawOrder: number[] | undefined,
+  originalIndex: number | undefined
+): number | undefined {
+  if (originalIndex === undefined || originalIndex === null) return undefined;
+  const order = getEffectiveOptionOrder(question, rawOrder);
+  const idx = order.indexOf(originalIndex);
+  return idx === -1 ? undefined : idx;
+}
+
+export function applyOptionOrder(
+  question: Question,
+  rawOrder?: number[]
+): Question {
+  const order = getEffectiveOptionOrder(question, rawOrder);
+  const isIdentity = order.every((origIdx, dispIdx) => origIdx === dispIdx);
+  if (isIdentity) return question;
+
+  const reorderedOptions = order.map((origIdx) => question.options[origIdx]) as [
+    string,
+    string,
+    string,
+    string,
+    string,
+  ];
+  const reorderedOptionExplanations = question.optionExplanations
+    ? (order.map((origIdx) => question.optionExplanations![origIdx]) as [
+        string,
+        string,
+        string,
+        string,
+        string,
+      ])
+    : undefined;
+  const newCorrectIndex = order.indexOf(question.correctIndex) as 0 | 1 | 2 | 3 | 4;
+
+  return {
+    ...question,
+    options: reorderedOptions,
+    correctIndex: newCorrectIndex,
+    optionExplanations: reorderedOptionExplanations,
+  };
+}
+
 export interface TopicStat {
   department: string;
   total: number;
@@ -256,3 +379,70 @@ export function parseQuestionsFromJson(
 
   return { questions: normalized };
 }
+
+export function isSafeAvatarUrl(url: string): boolean {
+  const trimmed = url.trim();
+  if (!trimmed) return true;
+  if (trimmed.startsWith('/')) return !trimmed.startsWith('//');
+  if (trimmed.startsWith('data:image/')) return true;
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+  } catch {
+    return false;
+  }
+}
+
+export async function compressAvatarFile(
+  file: File,
+  maxSize = 320,
+  quality = 0.82
+): Promise<string> {
+  if (!file.type.startsWith('image/')) {
+    throw new Error('File yang dipilih harus berupa gambar (JPG, PNG, atau WebP).');
+  }
+
+  const rawDataUrl = await new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        resolve(reader.result);
+      } else {
+        reject(new Error('Gagal membaca file gambar.'));
+      }
+    };
+    reader.onerror = () => reject(new Error('Gagal membaca file gambar.'));
+    reader.readAsDataURL(file);
+  });
+
+  const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+    const el = new Image();
+    el.onload = () => resolve(el);
+    el.onerror = () => reject(new Error('Format gambar tidak dapat dimuat.'));
+    el.src = rawDataUrl;
+  });
+
+  const width = img.naturalWidth || img.width;
+  const height = img.naturalHeight || img.height;
+  if (!width || !height) {
+    throw new Error('Dimensi gambar tidak valid.');
+  }
+
+  const scale = Math.min(1, maxSize / Math.max(width, height));
+  const targetW = Math.max(1, Math.round(width * scale));
+  const targetH = Math.max(1, Math.round(height * scale));
+
+  const canvas = document.createElement('canvas');
+  canvas.width = targetW;
+  canvas.height = targetH;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return rawDataUrl;
+
+  // Center-fill white background for transparent PNGs converted to JPEG
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, targetW, targetH);
+  ctx.drawImage(img, 0, 0, targetW, targetH);
+
+  return canvas.toDataURL('image/jpeg', quality);
+}
+

@@ -13,13 +13,16 @@ import {
   Participant,
   ViewMode,
 } from './types';
-import { calculateDurationSeconds } from './utils/examUtils';
+import {
+  calculateDurationSeconds,
+  generateOptionOrdersForPack,
+} from './utils/examUtils';
 
 const STORAGE_KEYS = {
   PACKS: 'uknpdpd_cbt_packs_v5',
   SELECTED_PACK: 'ukmppd_cbt_selected_pack_v2',
   PARTICIPANT: 'uknpdpd_cbt_participant_v3',
-  SESSIONS: 'uknpdpd_cbt_sessions_v4',
+  SESSIONS: 'uknpdpd_cbt_sessions_v5',
 };
 
 const LEGACY_KEYS = {
@@ -93,10 +96,11 @@ export default function App() {
       const saved = localStorage.getItem(STORAGE_KEYS.PARTICIPANT);
       if (saved) {
         const parsed = JSON.parse(saved) as Partial<Participant>;
+        const hasAvatarKey = Object.prototype.hasOwnProperty.call(parsed, 'avatarUrl');
         return {
           ...DEFAULT_PARTICIPANT,
           ...parsed,
-          avatarUrl: parsed.avatarUrl || DEFAULT_PARTICIPANT.avatarUrl,
+          avatarUrl: hasAvatarKey ? parsed.avatarUrl : DEFAULT_PARTICIPANT.avatarUrl,
         };
       }
     } catch {
@@ -109,19 +113,8 @@ export default function App() {
     Record<string, ExamSession>
   >(() => {
     try {
-      const savedV4 = localStorage.getItem(STORAGE_KEYS.SESSIONS);
-      if (savedV4) return JSON.parse(savedV4);
-
-      const savedV3 = localStorage.getItem(LEGACY_KEYS.SESSIONS_V3);
-      if (savedV3) return JSON.parse(savedV3);
-
-      const legacySaved = localStorage.getItem(LEGACY_KEYS.SESSIONS_V2);
-      if (legacySaved) {
-        const parsedLegacy = JSON.parse(legacySaved) as Record<string, ExamSession>;
-        const migrated = { ...parsedLegacy };
-        delete migrated['obsgyn-1'];
-        return migrated;
-      }
+      const savedV5 = localStorage.getItem(STORAGE_KEYS.SESSIONS);
+      if (savedV5) return JSON.parse(savedV5);
     } catch {
       // ignore
     }
@@ -214,6 +207,10 @@ export default function App() {
           doubtful: {},
           remainingSeconds: duration,
           totalDurationSeconds: duration,
+          optionOrders: generateOptionOrdersForPack(
+            pack.questions,
+            existing?.optionOrders
+          ),
         },
       };
     });

@@ -26,6 +26,8 @@ export interface Participant {
   accessStatus: string;
   examTitle: string;
   avatarUrl?: string;
+  institution?: string;
+  participantId?: string;
 }
 
 export type ExamStatus = 'not_started' | 'in_progress' | 'completed';
@@ -38,6 +40,8 @@ export interface ExamSession {
   remainingSeconds: number;
   totalDurationSeconds: number;
   completedAt?: string;
+  /** Maps questionId -> permutation array [origIdxAtA, origIdxAtB, origIdxAtC, origIdxAtD, origIdxAtE] */
+  optionOrders?: Record<string, number[]>;
 }
 
 export type ViewMode = 'dashboard' | 'exam' | 'results';

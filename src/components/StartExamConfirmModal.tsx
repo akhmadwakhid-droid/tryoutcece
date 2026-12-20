@@ -118,7 +118,8 @@ export const StartExamConfirmModal: React.FC<StartExamConfirmModalProps> = ({
               <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-amber-600" />
               <span>
                 Mengulang tes akan menghapus jawaban sebelumnya pada paket{' '}
-                <strong>{pack.name}</strong> dan mengatur ulang waktu menjadi{' '}
+                <strong>{pack.name}</strong>, mengacak ulang posisi opsi jawaban
+                (A–E), dan mengatur ulang waktu menjadi{' '}
                 <strong>{pack.durationMinutes} menit</strong>.
               </span>
             </div>
